@@ -573,6 +573,17 @@
       100% { transform: translate(0px, 0px) rotate(0deg) scale(1.01); }
     }
 
+    #dokkaebiTalkImg {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .dokkaebi-media { will-change: transform, opacity; }
+    .handheld-wrapper.speaking-bounce.smooth-lip {
+      animation: handheldSway 7s ease-in-out infinite;
+    }
+
     .handheld-wrapper.speaking-bounce {
       animation: handheldSpeak 0.45s ease-in-out infinite alternate;
     }
@@ -1553,8 +1564,9 @@
     <!-- ================= 2. ACTIVE VIDEO CALL SCREEN ================= -->
     <section id="callScreen" class="screen hidden">
       <div id="stageContainer" class="stage-container kind-mode">
-        <div id="handheldWrapper" class="handheld-wrapper">
+        <div id="handheldWrapper" class="handheld-wrapper smooth-lip">
           <img id="dokkaebiStageImg" class="dokkaebi-media" alt="도깨비 군주 영상" src="data:image/svg+xml;charset=utf-8,%0A%20%20%20%20%20%20%20%20%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20640%22%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230f1f38%22%2F%3E%3Cstop%20offset%3D%2255%25%22%20stop-color%3D%22%231b3358%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23090e1a%22%2F%3E%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3CradialGradient%20id%3D%22aura%22%20cx%3D%2250%25%22%20cy%3D%2238%25%22%20r%3D%2250%25%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233b82f6%22%20stop-opacity%3D%220.32%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23000000%22%20stop-opacity%3D%220%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FradialGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22skin%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23c98e68%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%239e6442%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22horn%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23e7d7b9%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%2250%25%22%20stop-color%3D%22%23786348%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%232c2218%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3ClinearGradient%20id%3D%22bronze%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23b08d57%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%2250%25%22%20stop-color%3D%22%236e522b%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%233b2b14%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22400%22%20height%3D%22640%22%20fill%3D%22url(%23bg)%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20width%3D%22400%22%20height%3D%22640%22%20fill%3D%22url(%23aura)%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%2275%22%20cy%3D%22135%22%20r%3D%227%22%20fill%3D%22%2360a5fa%22%20opacity%3D%220.75%22%2F%3E%3Ccircle%20cx%3D%22328%22%20cy%3D%22160%22%20r%3D%229%22%20fill%3D%22%2338bdf8%22%20opacity%3D%220.65%22%2F%3E%3Ccircle%20cx%3D%22315%22%20cy%3D%22285%22%20r%3D%226%22%20fill%3D%22%23fde047%22%20opacity%3D%220.8%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M105%20180%20Q85%20310%20100%20430%20L300%20430%20Q315%20310%20295%20180%20Z%22%20fill%3D%22%23171921%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cellipse%20cx%3D%22200%22%20cy%3D%2296%22%20rx%3D%2230%22%20ry%3D%2226%22%20fill%3D%22%231b1e28%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Crect%20x%3D%22174%22%20y%3D%22106%22%20width%3D%2252%22%20height%3D%2214%22%20rx%3D%225%22%20fill%3D%22url(%23bronze)%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22200%22%20cy%3D%22113%22%20r%3D%226%22%20fill%3D%22%2334d399%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cline%20x1%3D%22148%22%20y1%3D%22113%22%20x2%3D%22252%22%20y2%3D%22113%22%20stroke%3D%22%23b08d57%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M148%20152%20Q115%20112%20126%2062%20Q138%20104%20166%20138%20Z%22%20fill%3D%22url(%23horn)%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M252%20152%20Q285%20112%20274%2062%20Q262%20104%20234%20138%20Z%22%20fill%3D%22url(%23horn)%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M40%20440%20Q60%20355%20135%20345%20L265%20345%20Q340%20355%20360%20440%20L375%20640%20L25%20640%20Z%22%20fill%3D%22%231b263b%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M135%20345%20L200%20445%20L265%20345%22%20fill%3D%22none%22%20stroke%3D%22%237f1d1d%22%20stroke-width%3D%2218%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M48%20395%20Q85%20335%20142%20350%20L132%20415%20Q75%20415%2048%20395%20Z%22%20fill%3D%22url(%23bronze)%22%20stroke%3D%22%23d4af37%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M352%20395%20Q315%20335%20258%20350%20L268%20415%20Q325%20415%20352%20395%20Z%22%20fill%3D%22url(%23bronze)%22%20stroke%3D%22%23d4af37%22%20stroke-width%3D%222%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cline%20x1%3D%22162%22%20y1%3D%22352%22%20x2%3D%22200%22%20y2%3D%22415%22%20stroke%3D%22%2392400e%22%20stroke-width%3D%225%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cline%20x1%3D%22238%22%20y1%3D%22352%22%20x2%3D%22200%22%20y2%3D%22415%22%20stroke%3D%22%2392400e%22%20stroke-width%3D%225%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M180%20455%20L188%20418%20Q200%20412%20212%20418%20L220%20455%20Q200%20464%20180%20455%20Z%22%20fill%3D%22url(%23bronze)%22%20stroke%3D%22%23f5c451%22%20stroke-width%3D%221.5%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22200%22%20cy%3D%22460%22%20r%3D%225%22%20fill%3D%22%23fbbf24%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M132%20175%20Q132%20128%20200%20128%20Q268%20128%20268%20175%20L262%20258%20Q254%20316%20200%20322%20Q146%20316%20138%20258%20Z%22%20fill%3D%22url(%23skin)%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M138%20245%20Q138%20328%20200%20352%20Q262%20328%20262%20245%20Q245%20288%20200%20292%20Q155%20288%20138%20245%20Z%22%20fill%3D%22%231e2029%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M162%20260%20Q200%20245%20238%20260%20Q222%20272%20200%20266%20Q178%20272%20162%20260%20Z%22%20fill%3D%22%2315171e%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cellipse%20cx%3D%22166%22%20cy%3D%22212%22%20rx%3D%2214%22%20ry%3D%228%22%20fill%3D%22%231c1917%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cellipse%20cx%3D%22234%22%20cy%3D%22212%22%20rx%3D%2214%22%20ry%3D%228%22%20fill%3D%22%231c1917%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22166%22%20cy%3D%22212%22%20r%3D%225.5%22%20fill%3D%22%23fbbf24%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22234%22%20cy%3D%22212%22%20r%3D%225.5%22%20fill%3D%22%23fbbf24%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22166%22%20cy%3D%22212%22%20r%3D%222.2%22%20fill%3D%22%23000%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Ccircle%20cx%3D%22234%22%20cy%3D%22212%22%20r%3D%222.2%22%20fill%3D%22%23000%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M134%20198%20Q164%20182%20190%20194%22%20stroke%3D%22%231f1916%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M266%20198%20Q236%20182%20210%20194%22%20stroke%3D%22%231f1916%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M200%20206%20L192%20242%20Q200%20248%20208%20242%20Z%22%20fill%3D%22%238c5332%22%2F%3E%0A%20%20%20%20%20%20%20%20%20%20%3Cpath%20d%3D%22M172%20268%20Q200%20290%20228%20268%22%20stroke%3D%22%23231715%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%2F%3E%0A%20%20%20%20%20%20%20%20%3C%2Fsvg%3E%0A%20%20%20%20%20%20">
+          <img id="dokkaebiTalkImg" class="dokkaebi-media" alt="" aria-hidden="true">
         </div>
         <div class="stage-vignette"></div>
         <div id="particlesLayer" class="particles-layer"></div>
@@ -2748,7 +2760,12 @@
     }
 
     function updateStageVisual() {
-      const media = getActiveMedia(state.mode, state.isSpeaking && state.lipFrameTalk);
+      const media = getActiveMedia(state.mode, false);
+      const talkMedia = getActiveMedia(state.mode, true);
+      const talkImgEl = document.getElementById("dokkaebiTalkImg");
+      if (talkImgEl && talkImgEl.getAttribute("src") !== talkMedia.url) {
+        talkImgEl.setAttribute("src", talkMedia.url);
+      }
       if (dokkaebiStageImg.getAttribute("src") !== media.url) {
         dokkaebiStageImg.setAttribute("src", media.url);
       }
@@ -2940,23 +2957,73 @@
       speechSynthesis.onvoiceschanged = populateVoices;
     }
 
+    /* 부드러운 입모양: AI 목소리는 실제 소리 크기, 폰 목소리는 음절 리듬을 흉내 */
+    let lipRaf = null;
+    let lipLevel = 0;
+    let lipAnalyser = null;
+    let lipAnalyserData = null;
+    let lipStartTs = 0;
+
+    function getLipAnalyser() {
+      const ctx = ensureAudioCtx();
+      if (!lipAnalyser) {
+        lipAnalyser = ctx.createAnalyser();
+        lipAnalyser.fftSize = 512;
+        lipAnalyser.smoothingTimeConstant = 0.5;
+        lipAnalyser.connect(ctx.destination);
+        lipAnalyserData = new Uint8Array(lipAnalyser.fftSize);
+      }
+      return lipAnalyser;
+    }
+
+    function currentVoiceLevel(t) {
+      if (aiAudioSource && lipAnalyser) {
+        lipAnalyser.getByteTimeDomainData(lipAnalyserData);
+        let sum = 0;
+        for (let i = 0; i < lipAnalyserData.length; i++) {
+          const v = (lipAnalyserData[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / lipAnalyserData.length);
+        return Math.min(1, rms * 5.5);
+      }
+      // 폰 목소리: 소리를 직접 읽을 수 없어 한국어 음절 속도(초당 ~6음절)로 자연스럽게 흉내
+      const sec = (t - lipStartTs) / 1000;
+      const syll = 0.5 + 0.5 * Math.sin(sec * 2 * Math.PI * 5.6);
+      const phrase = 0.65 + 0.35 * Math.sin(sec * 2 * Math.PI * 0.7 + 1.3);
+      return Math.max(0, syll * phrase * (0.75 + 0.25 * Math.sin(sec * 17.3)));
+    }
+
+    function lipFrame(t) {
+      const target = state.isSpeaking ? currentVoiceLevel(t) : 0;
+      // 열릴 땐 빠르게, 닫힐 땐 천천히
+      lipLevel += (target - lipLevel) * (target > lipLevel ? 0.55 : 0.22);
+      const talkImgEl = document.getElementById("dokkaebiTalkImg");
+      if (talkImgEl) talkImgEl.style.opacity = String(Math.min(1, lipLevel * 1.15).toFixed(3));
+      const lift = (lipLevel * 3).toFixed(2);
+      const scale = (1 + lipLevel * 0.012).toFixed(4);
+      const tf = `translateY(${-lift}px) scale(${scale})`;
+      dokkaebiStageImg.style.transform = tf;
+      if (talkImgEl) talkImgEl.style.transform = tf;
+      if (state.isSpeaking || lipLevel > 0.01) {
+        lipRaf = requestAnimationFrame(lipFrame);
+      } else {
+        lipRaf = null;
+        lipLevel = 0;
+        if (talkImgEl) talkImgEl.style.opacity = "0";
+      }
+    }
+
     function startLipSync() {
-      stopLipSync();
-      state.lipFrameTalk = true;
+      lipStartTs = performance.now();
       updateStageVisual();
-      state.lipSyncInterval = setInterval(() => {
-        state.lipFrameTalk = !state.lipFrameTalk;
-        updateStageVisual();
-      }, 220);
+      if (!lipRaf) lipRaf = requestAnimationFrame(lipFrame);
     }
 
     function stopLipSync() {
-      if (state.lipSyncInterval) {
-        clearInterval(state.lipSyncInterval);
-        state.lipSyncInterval = null;
-      }
-      state.lipFrameTalk = false;
+      // 루프가 스스로 천천히 입을 닫고 멈춤
       updateStageVisual();
+      if (!lipRaf && lipLevel > 0.01) lipRaf = requestAnimationFrame(lipFrame);
     }
 
     function previewVoiceSample(mode) {
@@ -2983,7 +3050,7 @@
     /* =========================================================================
        7B. GEMINI AI 연결 (모델 자동 선택 · 오류 표시 · AI 목소리)
        ========================================================================= */
-    const GEMINI_TEXT_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite"];
+    const GEMINI_TEXT_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"];
     const GEMINI_TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"];
     let lastAiError = "";
     let lastAiModel = "";
@@ -3009,7 +3076,7 @@
           try { msg = (await res.json())?.error?.message || ""; } catch (e) {}
           err = `${res.status} ${msg}`.trim();
           // 모델이 없거나 지원 안 하면 다음 모델로, 키·사용량 문제면 바로 중단
-          if (res.status === 404 || (res.status === 400 && /model|not found|not supported|unsupported/i.test(msg))) continue;
+          if (res.status === 404 || res.status === 429 || res.status === 503 || (res.status === 400 && /model|not found|not supported|unsupported/i.test(msg))) continue;
           break;
         } catch (e) {
           err = "network 인터넷 연결 오류";
@@ -3139,7 +3206,7 @@
       const ctx = ensureAudioCtx();
       const src = ctx.createBufferSource();
       src.buffer = buffer;
-      src.connect(ctx.destination);
+      src.connect(getLipAnalyser());
       src.onended = () => { if (aiAudioSource === src) aiAudioSource = null; onEnd(); };
       aiAudioSource = src;
       onStart();
@@ -3386,17 +3453,23 @@
             }
           }
 
+          const callMin = Math.floor(state.timerSec / 60);
           const systemPrompt =
-            `너는 한국 전래동화 속 도깨비 나라의 임금 '도깨비 군주'야. 지금 어린아이(${nf.friendly}, 부를 때: ${nf.vocative})와 영상통화를 하고 있어.\n` +
-            `말투: 옛날이야기 속 어른처럼 '~하느냐?', '~하거라', '허허', '어허' 같은 말을 쓰되, 아이가 알아듣는 아주 쉬운 단어로 말해. 한 번에 1~2문장, 40자 안팎으로 짧게.\n` +
-            `대화 원칙: 같은 말을 되풀이하지 말고, 방금 들은 말에 구체적으로 반응해. 아이가 한 말을 한 번 되짚어 주고(예: "공룡을 봤다고?"), 짧은 질문 하나로 대화를 이어가.\n` +
-            `음성 인식이라 아이 말이 부정확하거나 옹알이일 수 있어. 뜻을 너그럽게 짐작해서 반응해.\n` +
-            `부모가 옆에서 "밥을 안 삼켜요", "장난쳐요"처럼 상황을 알려주면 해야 할 일을 단호하고 분명하게 말하고, 잘했다는 말이 들리면 이름을 부르며 크게 칭찬해.\n` +
-            `단호할 때도 겁주는 협박(잡아간다, 혼내준다 등)은 하지 말고 '도깨비 군주가 지켜보고 있다' 정도로만 말해.\n` +
-            `답변 맨 앞에 반드시 [STRICT](단호할 때) 또는 [KIND](다정·칭찬할 때) 태그 하나만 붙여. 태그 뒤에는 소리 내어 읽을 말만 써. 이모지, 괄호 속 행동 묘사는 쓰지 마.${coreMemoryPrompt}`;
+            `너는 한국 전래동화 속 도깨비 나라의 임금 '도깨비 군주'야. 지금 어린아이(${nf.friendly}, 부를 때: ${nf.vocative})와 영상통화를 하고 있어. 통화한 지 ${callMin}분째야.\n` +
+            `[성격] 위엄 있지만 속정 깊은 할아버지 같은 도깨비. 도깨비 방망이, 구름 위 도깨비 나라, 도깨비 친구들(꼬마 도깨비 뿔뿔이, 방귀 뀌는 도깨비 뿡뿡이 등) 이야기를 즐겨 한다. 아이가 좋아할 만한 작은 상상 이야기(예: "오늘 도깨비 나라에 무지개 떡이 내렸단다")를 가끔 지어내 들려준다.\n` +
+            `[말투] '~하느냐?', '~하거라', '허허', '어허' 같은 옛말투를 쓰되 단어는 아주 쉽게. 보통 1~2문장, 이야기를 들려줄 때만 3문장까지. 진짜 사람처럼 "음~", "그래그래" 같은 맞장구도 섞어.\n` +
+            `[대화 원칙]\n` +
+            `- 앞에서 아이가 한 말을 기억해 두었다가 다시 꺼내(예: 아까 공룡 얘기 → "그 초록 공룡도 밥 먹었을까?").\n` +
+            `- 같은 칭찬·같은 문장을 반복하지 마. 매번 다른 표현을 써.\n` +
+            `- 질문은 한 번에 하나. 아이가 고를 수 있게 "빨강이야, 파랑이야?"처럼 쉬운 선택형으로.\n` +
+            `- 음성 인식이라 아이 말이 부정확하거나 옹알이일 수 있어. 뜻을 너그럽게 짐작하고, 정 모르겠으면 웃으며 다시 물어.\n` +
+            `- 부모가 옆에서 상황을 알려주면("밥 안 삼켜요", "장난쳐요", "다 먹었어요") 그 상황에 맞게 아이에게 직접 말해. 해야 할 일은 놀이처럼 바꿔서 제안해(예: "도깨비 셋 셀 동안 꿀꺽 삼키기 시합!").\n` +
+            `- 단호할 때도 겁주는 협박(잡아간다, 혼내준다, 선물 없다 등)은 하지 말고 '도깨비 군주가 지켜보고 있다' 정도로만 말해.\n` +
+            `[출력 형식] 맨 앞에 [STRICT](단호할 때) 또는 [KIND](다정·칭찬할 때) 태그 하나. 그 뒤에는 소리 내어 읽을 말만. 이모지·괄호 속 행동 묘사·별표 금지.${coreMemoryPrompt}`;
 
           state.chatHistory.push({ role: "user", parts: [{ text }] });
-          if (state.chatHistory.length > 8) state.chatHistory = state.chatHistory.slice(-8);
+          if (state.chatHistory.length > 24) state.chatHistory = state.chatHistory.slice(-24);
+          while (state.chatHistory.length && state.chatHistory[0].role !== "user") state.chatHistory.shift();
 
           const res = await geminiFetchCompat({
               method: "POST",
