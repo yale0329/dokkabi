@@ -1570,6 +1570,7 @@
           <div class="hud-sub-row">
             <span id="callTimer">00:00</span>
             <span>•</span>
+            <span class="child-chip" id="aiBadge">📜 기본대사</span>
             <span class="child-chip" id="hudChildNameChip">해원이 통화중</span>
           </div>
         </div>
@@ -1737,6 +1738,20 @@
           <label for="geminiKeyInput">✨ Gemini API 키 (선택 사항 - 비워두어도 내장 엔진 작동)</label>
           <input type="password" id="geminiKeyInput" class="field-input" placeholder="AIza... (선택 입력)">
         </div>
+
+        <div class="field-group">
+          <label for="aiVoiceSelect">🗣️ 도깨비 목소리 (AI 키가 있을 때)</label>
+          <select id="aiVoiceSelect" class="field-input">
+            <option value="Algenib">Algenib · 굵고 거친 목소리 (추천)</option>
+            <option value="Orus">Orus · 단호하고 묵직한 목소리</option>
+            <option value="Charon">Charon · 차분하고 또렷한 목소리</option>
+            <option value="Iapetus">Iapetus · 부드럽고 낮은 목소리</option>
+            <option value="off">폰 기본 목소리 사용 (아래 굵기 조절 적용)</option>
+          </select>
+        </div>
+
+        <button type="button" id="testAiBtn" class="btn-primary-full" style="background:#334155;">🔌 AI 연결·목소리 테스트</button>
+        <div id="testAiResult" class="helper-note" style="display:none; white-space:pre-line;"></div>
 
         <button type="button" id="exportStandaloneHtmlBtn" class="btn-save-html">
           💾 사진·설정·기억이 담긴 나만의 앱 파일(.html) 저장
@@ -2290,6 +2305,8 @@
       kindPitch: parseFloat(localStorage.getItem("dokkaebi_kind_pitch") || "0.78"),
       strictPitch: parseFloat(localStorage.getItem("dokkaebi_strict_pitch") || "0.56"),
       useMemory: localStorage.getItem("dokkaebi_use_memory") !== "false",
+      aiVoiceName: localStorage.getItem("dokkaebi_ai_voice") || "Algenib",
+      aiVoiceFailToast: false,
 
       coreMemories: loadSavedCoreMemories(),
       totalStars: parseInt(localStorage.getItem("dokkaebi_total_stars") || "0", 10) || 0,
@@ -2481,7 +2498,7 @@
       const cName = state.childName;
       const nf = getNameForms(cName);
 
-      if (state.geminiKey && state.geminiKey.startsWith("AIza")) {
+      if (hasGeminiKey()) {
         try {
           const prompt =
             `너는 어린이집/유치원 '키즈노트 알림장'을 읽고 도깨비 군주 수호신이 아이(${nf.friendly})와 영상통화할 때 자연스럽게 꺼낼 핵심만 요약하는 비서야.\n` +
@@ -2491,9 +2508,7 @@
             `[알림장-내일] 내일 숲체험 날이라 편한 운동화와 물통을 챙겨가야 함\n\n` +
             `키즈노트 알림장 원문:\n${rawText.slice(0, 2500)}`;
 
-          const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiKey)}`,
-            {
+          const res = await geminiFetchCompat({
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -2505,7 +2520,7 @@
 
           if (res.ok) {
             const data = await res.json();
-            const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+            const reply = geminiTextOf(data);
             const lines = reply.split("\n").map(l => l.trim()).filter(Boolean);
             const savedItems = [];
 
@@ -2585,7 +2600,7 @@
       const cName = scratch.childName;
       const nf = getNameForms(cName);
 
-      if (state.geminiKey && state.geminiKey.startsWith("AIza") && scratch.turns.length >= 2) {
+      if (hasGeminiKey() && scratch.turns.length >= 2) {
         try {
           const prompt =
             `다음은 아이(${nf.friendly})와 도깨비 군주의 방금 전 영상통화 내용이야.\n` +
@@ -2593,9 +2608,7 @@
             `각 줄 맨 앞에 반드시 [칭찬], [약속], [이야기] 중 하나만 붙여줘.\n\n` +
             `통화 내용:\n${scratch.turns.slice(-12).join("\n")}`;
 
-          const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiKey)}`,
-            {
+          const res = await geminiFetchCompat({
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -2607,7 +2620,7 @@
 
           if (res.ok) {
             const data = await res.json();
-            const summaryText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+            const summaryText = geminiTextOf(data);
             const lines = summaryText.split("\n").map(l => l.trim()).filter(Boolean);
             let added = 0;
             for (const line of lines.slice(0, 2)) {
@@ -2966,6 +2979,173 @@
       speechSynthesis.speak(utter);
     }
 
+
+    /* =========================================================================
+       7B. GEMINI AI 연결 (모델 자동 선택 · 오류 표시 · AI 목소리)
+       ========================================================================= */
+    const GEMINI_TEXT_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite"];
+    const GEMINI_TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"];
+    let lastAiError = "";
+    let lastAiModel = "";
+    let aiFailToastShown = false;
+
+    function hasGeminiKey(key = state.geminiKey) {
+      return !!key && key.trim().length >= 20;
+    }
+
+    async function geminiGenerate(models, body, key = state.geminiKey) {
+      let err = "";
+      for (const m of models) {
+        try {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key.trim())}`,
+            { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+          );
+          if (res.ok) {
+            lastAiError = "";
+            return { data: await res.json(), model: m };
+          }
+          let msg = "";
+          try { msg = (await res.json())?.error?.message || ""; } catch (e) {}
+          err = `${res.status} ${msg}`.trim();
+          // 모델이 없거나 지원 안 하면 다음 모델로, 키·사용량 문제면 바로 중단
+          if (res.status === 404 || (res.status === 400 && /model|not found|not supported|unsupported/i.test(msg))) continue;
+          break;
+        } catch (e) {
+          err = "network 인터넷 연결 오류";
+          break;
+        }
+      }
+      lastAiError = err || "unknown";
+      throw new Error(lastAiError);
+    }
+
+    function geminiTextOf(data) {
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      return parts.filter(p => !p.thought && typeof p.text === "string").map(p => p.text).join("").trim();
+    }
+
+    // 원래 코드의 fetch(...)를 대신: 모델 자동 선택 + 충분한 출력 길이(생각 토큰 때문에 답이 잘리는 문제 방지)
+    async function geminiFetchCompat(init) {
+      try {
+        const body = JSON.parse(init.body);
+        body.generationConfig = body.generationConfig || {};
+        body.generationConfig.maxOutputTokens = Math.max(body.generationConfig.maxOutputTokens || 0, 1024);
+        const { data, model } = await geminiGenerate(GEMINI_TEXT_MODELS, body);
+        lastAiModel = model;
+        updateAiBadge();
+        return { ok: true, json: async () => data };
+      } catch (e) {
+        updateAiBadge();
+        return { ok: false, json: async () => ({}) };
+      }
+    }
+
+    function explainAiError(raw = lastAiError) {
+      if (!raw) return "";
+      if (/^network/.test(raw)) return "인터넷 연결 오류";
+      if (/API key not valid|API_KEY_INVALID/i.test(raw)) return "API 키가 잘못됐어요. 다시 복사해 붙여넣어 주세요";
+      if (/^429/.test(raw)) return "무료 사용량을 넘었어요. 잠시 후 다시 시도해 주세요";
+      if (/^403/.test(raw)) return "이 키로는 사용 권한이 없어요(키 제한 설정 확인)";
+      if (/^404/.test(raw)) return "쓸 수 있는 Gemini 모델을 찾지 못했어요";
+      return raw.slice(0, 120);
+    }
+
+    function reportAiFallback() {
+      updateAiBadge();
+      if (aiFailToastShown) return;
+      aiFailToastShown = true;
+      showToast("⚠️ AI 연결 실패 → 기본 대사로 대답 중: " + explainAiError());
+    }
+
+    function updateAiBadge() {
+      const el = document.getElementById("aiBadge");
+      if (!el) return;
+      if (!hasGeminiKey()) { el.textContent = "📜 기본대사"; el.title = "Gemini 키가 없어 정해진 대사로 대답해요"; }
+      else if (lastAiError) { el.textContent = "⚠️ AI 오류"; el.title = explainAiError(); }
+      else { el.textContent = "🧠 AI"; el.title = lastAiModel ? `사용 모델: ${lastAiModel}` : "Gemini AI 사용"; }
+    }
+
+    /* ---------- AI 목소리 (Gemini TTS) ---------- */
+    let aiAudioSource = null;
+    let aiSpeakSeq = 0;
+
+    function useAiVoice() {
+      return hasGeminiKey() && state.aiVoiceName && state.aiVoiceName !== "off";
+    }
+
+    function voiceStyleFor(mode) {
+      return mode === "strict"
+        ? "낮고 굵은 중년 남성 목소리. 근엄하고 단호하게, 천천히 또박또박 말한다."
+        : "낮고 굵은 중년 남성 목소리. 허허 웃음을 머금고 따뜻하고 느긋하게, 아이에게 말하듯 천천히 말한다.";
+    }
+
+    function b64ToArrayBuffer(b64) {
+      const bin = atob(b64);
+      const buf = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      return buf.buffer;
+    }
+
+    async function fetchAiVoiceBuffer(text, mode, key = state.geminiKey, voiceName = state.aiVoiceName) {
+      const style = voiceStyleFor(mode);
+      const attempts = [
+        { contents: [{ role: "user", parts: [{ text, speech_metadata: { style } }] }],
+          generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { voice: voiceName } } } },
+        { contents: [{ role: "user", parts: [{ text }] }],
+          generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } } }
+      ];
+      let lastErr = null;
+      for (const body of attempts) {
+        try {
+          const { data } = await geminiGenerate(GEMINI_TTS_MODELS, body, key);
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          const audioPart = parts.find(p => (p.inlineData || p.inline_data)?.data);
+          if (!audioPart) throw new Error("no audio");
+          const inline = audioPart.inlineData || audioPart.inline_data;
+          const mime = (inline.mimeType || inline.mime_type || "").toLowerCase();
+          const raw = b64ToArrayBuffer(inline.data);
+          const ctx = ensureAudioCtx();
+          const bytes = new Uint8Array(raw);
+          const isWav = bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46; // "RIFF"
+          if (isWav || /wav|mpeg|mp3|ogg/.test(mime)) {
+            return await ctx.decodeAudioData(raw.slice(0));
+          }
+          // 헤더 없는 16bit PCM
+          const rate = parseInt((mime.match(/rate=(\d+)/) || [])[1] || "24000", 10);
+          const view = new DataView(raw);
+          const n = Math.floor(raw.byteLength / 2);
+          const audioBuf = ctx.createBuffer(1, n, rate);
+          const ch = audioBuf.getChannelData(0);
+          for (let i = 0; i < n; i++) ch[i] = view.getInt16(i * 2, true) / 32768;
+          return audioBuf;
+        } catch (e) {
+          lastErr = e;
+          if (!/^400/.test(lastAiError) || /API key/i.test(lastAiError)) break; // 요청 형식 문제(400)일 때만 두 번째 방식 시도
+        }
+      }
+      throw lastErr || new Error("tts failed");
+    }
+
+    function stopAiVoice() {
+      aiSpeakSeq++;
+      if (aiAudioSource) {
+        try { aiAudioSource.onended = null; aiAudioSource.stop(); } catch (e) {}
+        aiAudioSource = null;
+      }
+    }
+
+    function playAiBuffer(buffer, onStart, onEnd) {
+      const ctx = ensureAudioCtx();
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(ctx.destination);
+      src.onended = () => { if (aiAudioSource === src) aiAudioSource = null; onEnd(); };
+      aiAudioSource = src;
+      onStart();
+      src.start();
+    }
+
     function speakDokkaebi(text, forceMode = null) {
       if (forceMode) state.mode = forceMode;
       dokkaebiSpeechBubble.textContent = text;
@@ -2973,7 +3153,51 @@
       noteScratchTurn("dokkaebi", text);
 
       stopRecognition();
+      stopAiVoice();
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
 
+      if (useAiVoice()) {
+        const mySeq = aiSpeakSeq;
+        const modeNow = state.mode;
+        micStatusIcon.textContent = "⏳";
+        micStatusText.textContent = "도깨비 군주님 목소리 준비 중...";
+        fetchAiVoiceBuffer(text, modeNow).then(buffer => {
+          if (mySeq !== aiSpeakSeq) return; // 그 사이 다른 말이 시작됨
+          playAiBuffer(buffer, () => {
+            state.isSpeaking = true;
+            micStatusBar.className = "mic-status-bar speaking";
+            micStatusIcon.textContent = "🔊";
+            micStatusText.textContent = "도깨비 군주님이 말씀하시는 중...";
+            startLipSync();
+          }, () => afterDokkaebiSpeech());
+        }).catch(() => {
+          if (mySeq !== aiSpeakSeq) return;
+          if (!state.aiVoiceFailToast) {
+            state.aiVoiceFailToast = true;
+            showToast("⚠️ AI 목소리 실패 → 폰 기본 목소리로 말해요: " + explainAiError());
+          }
+          speakWithPhoneVoice(text);
+        });
+        return;
+      }
+      speakWithPhoneVoice(text);
+    }
+
+    function afterDokkaebiSpeech() {
+      state.isSpeaking = false;
+      stopLipSync();
+      if (state.inCall && state.autoMic) {
+        setTimeout(() => {
+          if (state.inCall && !state.isSpeaking) startRecognition();
+        }, 380);
+      } else {
+        micStatusBar.className = "mic-status-bar";
+        micStatusIcon.textContent = "🎙️";
+        micStatusText.textContent = "터치하여 말하기";
+      }
+    }
+
+    function speakWithPhoneVoice(text) {
       if (!("speechSynthesis" in window)) {
         state.isSpeaking = true;
         startLipSync();
@@ -3147,7 +3371,7 @@
       userSpeechBubble.style.display = "block";
       noteScratchTurn("child", text);
 
-      if (state.geminiKey && state.geminiKey.startsWith("AIza")) {
+      if (hasGeminiKey()) {
         try {
           micStatusIcon.textContent = "⏳";
           micStatusText.textContent = "도깨비 군주님이 생각하시는 중...";
@@ -3163,17 +3387,18 @@
           }
 
           const systemPrompt =
-            `너는 한국 전통 설화 속 신비스럽고 위엄 있는 '도깨비 군주'야. 지금 어린 아이(${nf.friendly}, 호칭: ${nf.vocative})와 영상통화 중이야. ` +
-            `말투는 위엄 있고 단호하지만 아이를 아끼는 수호신 어른처럼 대화하듯 1~2문장으로 짧게 말해. ` +
-            `부모가 아이가 밥을 안 삼키거나 떼쓴다고 하면 엄격하고 단호하게 훈육하고, 잘했다고 하면 호탕하게 칭찬해줘. ` +
-            `답변 맨 앞에 반드시 [STRICT] 또는 [KIND] 태그 하나만 붙여서 표정 모드를 표시해.${coreMemoryPrompt}`;
+            `너는 한국 전래동화 속 도깨비 나라의 임금 '도깨비 군주'야. 지금 어린아이(${nf.friendly}, 부를 때: ${nf.vocative})와 영상통화를 하고 있어.\n` +
+            `말투: 옛날이야기 속 어른처럼 '~하느냐?', '~하거라', '허허', '어허' 같은 말을 쓰되, 아이가 알아듣는 아주 쉬운 단어로 말해. 한 번에 1~2문장, 40자 안팎으로 짧게.\n` +
+            `대화 원칙: 같은 말을 되풀이하지 말고, 방금 들은 말에 구체적으로 반응해. 아이가 한 말을 한 번 되짚어 주고(예: "공룡을 봤다고?"), 짧은 질문 하나로 대화를 이어가.\n` +
+            `음성 인식이라 아이 말이 부정확하거나 옹알이일 수 있어. 뜻을 너그럽게 짐작해서 반응해.\n` +
+            `부모가 옆에서 "밥을 안 삼켜요", "장난쳐요"처럼 상황을 알려주면 해야 할 일을 단호하고 분명하게 말하고, 잘했다는 말이 들리면 이름을 부르며 크게 칭찬해.\n` +
+            `단호할 때도 겁주는 협박(잡아간다, 혼내준다 등)은 하지 말고 '도깨비 군주가 지켜보고 있다' 정도로만 말해.\n` +
+            `답변 맨 앞에 반드시 [STRICT](단호할 때) 또는 [KIND](다정·칭찬할 때) 태그 하나만 붙여. 태그 뒤에는 소리 내어 읽을 말만 써. 이모지, 괄호 속 행동 묘사는 쓰지 마.${coreMemoryPrompt}`;
 
           state.chatHistory.push({ role: "user", parts: [{ text }] });
           if (state.chatHistory.length > 8) state.chatHistory = state.chatHistory.slice(-8);
 
-          const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiKey)}`,
-            {
+          const res = await geminiFetchCompat({
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -3186,7 +3411,8 @@
 
           if (res.ok) {
             const data = await res.json();
-            let rawReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+            let rawReply = geminiTextOf(data);
+            rawReply = rawReply.replace(/\([^)]*\)/g, "").replace(/\*/g, "").trim();
             if (rawReply) {
               state.chatHistory.push({ role: "model", parts: [{ text: rawReply }] });
               let nextMode = state.mode;
@@ -3197,7 +3423,7 @@
               } else if (rawReply.includes("[KIND]")) {
                 nextMode = "kind";
                 rawReply = rawReply.replace("[KIND]", "").trim();
-                spawnCelebrationStars();
+                if (/(장하|잘했|기특|최고|멋지|훌륭|칭찬)/.test(rawReply)) spawnCelebrationStars();
               }
               speakDokkaebi(rawReply, nextMode);
               return;
@@ -3208,6 +3434,7 @@
         }
       }
 
+      if (hasGeminiKey()) reportAiFallback();
       const local = getBuiltInReply(text);
       speakDokkaebi(local.reply, local.mode);
     }
@@ -3282,7 +3509,8 @@
 
     micStatusBar.addEventListener("click", () => {
       if (state.isSpeaking) {
-        speechSynthesis.cancel();
+        stopAiVoice();
+        if ("speechSynthesis" in window) speechSynthesis.cancel();
         state.isSpeaking = false;
         stopLipSync();
       }
@@ -3407,6 +3635,7 @@
       state.inCall = false;
       stopRecognition();
       if ("speechSynthesis" in window) speechSynthesis.cancel();
+      stopAiVoice();
       state.isSpeaking = false;
       stopLipSync();
       stopFrontCamera();
@@ -3543,6 +3772,8 @@
       document.getElementById("kindPitchVal").textContent = state.kindPitch.toFixed(2);
       document.getElementById("strictPitchVal").textContent = state.strictPitch.toFixed(2);
       document.getElementById("useMemoryCheckbox").checked = state.useMemory;
+      document.getElementById("aiVoiceSelect").value = state.aiVoiceName;
+      document.getElementById("testAiResult").style.display = "none";
       populateVoices();
       updateMemorySummaryUI();
       parentSetupModal.classList.remove("hidden");
@@ -3566,6 +3797,12 @@
       localStorage.setItem("dokkaebi_kind_pitch", String(state.kindPitch));
       localStorage.setItem("dokkaebi_strict_pitch", String(state.strictPitch));
       localStorage.setItem("dokkaebi_use_memory", String(state.useMemory));
+      state.aiVoiceName = document.getElementById("aiVoiceSelect").value;
+      localStorage.setItem("dokkaebi_ai_voice", state.aiVoiceName);
+      lastAiError = "";
+      aiFailToastShown = false;
+      state.aiVoiceFailToast = false;
+      updateAiBadge();
 
       updateMemorySummaryUI();
       parentSetupModal.classList.add("hidden");
@@ -3963,11 +4200,49 @@
       showToast("핵심 기억 수첩을 비웠습니다.");
     });
 
+    document.getElementById("testAiBtn").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      const out = document.getElementById("testAiResult");
+      const key = document.getElementById("geminiKeyInput").value.trim();
+      const voiceName = document.getElementById("aiVoiceSelect").value;
+      out.style.display = "block";
+      if (!hasGeminiKey(key)) { out.textContent = "❌ 위 칸에 Gemini API 키를 먼저 붙여넣어 주세요."; return; }
+      ensureAudioCtx();
+      btn.disabled = true;
+      out.textContent = "⏳ AI 대화 확인 중...";
+      const lines = [];
+      try {
+        const { data, model } = await geminiGenerate(GEMINI_TEXT_MODELS, {
+          contents: [{ role: "user", parts: [{ text: "도깨비 군주가 되어 아이에게 한 문장으로 반갑게 인사해 줘." }] }],
+          generationConfig: { maxOutputTokens: 1024 }
+        }, key);
+        lines.push(`✅ AI 대화 성공 (모델: ${model})\n"${geminiTextOf(data)}"`);
+      } catch (err) {
+        lines.push("❌ AI 대화 실패: " + explainAiError());
+      }
+      out.textContent = lines.join("\n") + "\n⏳ 목소리 확인 중...";
+      if (voiceName === "off") {
+        lines.push("ℹ️ 폰 기본 목소리를 쓰도록 설정돼 있어요.");
+      } else {
+        try {
+          const nf = getNameForms(childNameInputSetup.value || state.childName);
+          const buf = await fetchAiVoiceBuffer(`허허, 우리 ${nf.friendly} 잘 있었느냐? 도깨비 군주다.`, "kind", key, voiceName);
+          playAiBuffer(buf, () => {}, () => {});
+          lines.push("✅ AI 목소리 성공 (지금 들리는 목소리)");
+        } catch (err) {
+          lines.push("❌ AI 목소리 실패: " + explainAiError() + "\n→ 통화 중에는 폰 기본 목소리로 대신 말해요.");
+        }
+      }
+      out.textContent = lines.join("\n");
+      btn.disabled = false;
+    });
+
     /* =========================================================================
        BOOT
        ========================================================================= */
     syncChildNameUI(state.childName, false);
     updateMemorySummaryUI();
+    updateAiBadge();
     refreshAllMediaPreviews();
     loadAllMediaFromDBAndEmbedded();
 

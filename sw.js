@@ -1,5 +1,5 @@
 // 도깨비통화 오프라인 캐시 (앱 화면만 저장, Gemini 호출은 항상 네트워크)
-const CACHE = "dokkaebi-v1";
+const CACHE = "dokkaebi-v2";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
